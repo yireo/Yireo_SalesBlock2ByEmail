@@ -41,19 +41,92 @@ class PreventGuestOrderTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    private function enableWithRule(string $pattern): void
+    /**
+     * @magentoAppArea frontend
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     * @dataProvider getNormalizedEmails
+     */
+    public function testGuestOrderWithNormalizedBlockedEmailIsPrevented(string $pattern, string $email): void
     {
-        $objectManager = Bootstrap::getObjectManager();
-        $objectManager->get(MutableScopeConfigInterface::class)->setValue('salesblock/settings/enabled', 1);
-        $objectManager->get(RuleProvider::class)->createRule('email', $pattern, true);
+        $this->enableWithRule($pattern);
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Matched email with ' . $pattern);
+        $this->dispatchOrderSaveBefore($email);
     }
 
-    private function dispatchOrderSaveBefore(string $email): void
+    public static function getNormalizedEmails(): array
+    {
+        return [
+            'plus tag' => ['john@blocked.example', 'john+shop@blocked.example'],
+            'gmail dots' => ['john@gmail.com', 'j.o.h.n@googlemail.com'],
+            'subdomain' => ['blocked.example', 'john@mail.blocked.example'],
+            'wildcard' => ['spam*@*', 'spam123@example.org'],
+        ];
+    }
+
+    /**
+     * @magentoAppArea frontend
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     */
+    public function testGuestOrderWithDisabledRuleIsAllowed(): void
+    {
+        $this->enableWithRule('@blocked.example', false);
+
+        $this->dispatchOrderSaveBefore('guest@blocked.example');
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * @magentoAppArea frontend
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     */
+    public function testGuestOrderIsAllowedWhenSalesBlockIsDisabled(): void
+    {
+        $this->enableWithRule('@blocked.example');
+        $this->setEnabled(0);
+
+        $this->dispatchOrderSaveBefore('guest@blocked.example');
+        $this->addToAssertionCount(1);
+    }
+
+    /**
+     * @magentoAppArea frontend
+     * @magentoAppIsolation enabled
+     * @magentoDbIsolation enabled
+     */
+    public function testExistingOrderIsNotChecked(): void
+    {
+        $this->enableWithRule('@blocked.example');
+
+        $this->dispatchOrderSaveBefore('guest@blocked.example', 42);
+        $this->addToAssertionCount(1);
+    }
+
+    private function enableWithRule(string $pattern, bool $enabled = true): void
+    {
+        $this->setEnabled(1);
+        Bootstrap::getObjectManager()->get(RuleProvider::class)->createRule('email', $pattern, $enabled);
+    }
+
+    private function setEnabled(int $enabled): void
+    {
+        Bootstrap::getObjectManager()->get(MutableScopeConfigInterface::class)
+            ->setValue('salesblock/settings/enabled', $enabled);
+    }
+
+    private function dispatchOrderSaveBefore(string $email, ?int $orderId = null): void
     {
         $objectManager = Bootstrap::getObjectManager();
         $order = $objectManager->create(Order::class);
         $order->setCustomerEmail($email);
         $order->setCustomerIsGuest(true);
+        if ($orderId !== null) {
+            $order->setId($orderId);
+        }
 
         $event = new Event(['name' => 'sales_order_save_before', 'order' => $order]);
         $objectManager->get(PreventSaveOrder::class)->execute(new Observer(['event' => $event]));

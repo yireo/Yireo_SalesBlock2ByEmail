@@ -150,10 +150,122 @@ class MatcherTest extends TestCase
         $target->validate('');
     }
 
+    public function testMatchSetsTrimmedEmailAsVariable()
+    {
+        $this->currentEmailValue = " John@Example.org \n";
+        $this->currentMatchPattern = '@example.org';
+
+        $match = $this->getTargetObject()->match('@example.org');
+        $this->assertSame(['email' => 'John@Example.org'], $this->getProperty($match, 'variables'));
+    }
+
+    public function testMatchUsesFirstMatchingPatternOfList()
+    {
+        $this->currentEmailValue = 'john@example.org';
+        $target = $this->getTargetObjectWithPatterns(['@other.org', 'nobody@example.org', '@example.org']);
+
+        $match = $target->match('@other.org, nobody@example.org, @example.org');
+        $this->assertSame('Matched email with @example.org', $this->getMessage($match));
+    }
+
+    public function testMatchWithoutAnyMatchingPatternOfList()
+    {
+        $this->currentEmailValue = 'john@example.org';
+        $target = $this->getTargetObjectWithPatterns(['@other.org', 'nobody@example.org']);
+
+        $this->expectException(NoMatchException::class);
+        $target->match('@other.org, nobody@example.org');
+    }
+
+    #[DataProvider('getEmptyEmails')]
+    public function testMatchWithoutCurrentEmail(string $email)
+    {
+        $this->currentEmailValue = $email;
+        $this->currentMatchPattern = '*@*.org';
+
+        $this->expectException(NoMatchException::class);
+        $this->getTargetObject()->match('*@*.org');
+    }
+
+    public static function getEmptyEmails(): array
+    {
+        return [[''], ['   '], ["\t\n"]];
+    }
+
+    public function testValidateRejectsListWithOneInvalidPattern()
+    {
+        $target = $this->getTargetObjectWithPatterns(['john@example.org', '*@*', '@example.org']);
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage('Email pattern "*@*" would match every email address');
+        $target->validate('john@example.org, *@*, @example.org');
+    }
+
+    public function testValidateAcceptsListOfValidPatterns()
+    {
+        $target = $this->getTargetObjectWithPatterns(['john@example.org', '*@example.org', 'example.net']);
+        $target->validate('john@example.org, *@example.org, example.net');
+        $this->addToAssertionCount(1);
+    }
+
+    #[DataProvider('getPatternBoundaries')]
+    public function testValidateBoundaries(string $pattern, bool $valid)
+    {
+        $this->currentMatchPattern = $pattern;
+        if (!$valid) {
+            $this->expectException(LocalizedException::class);
+        }
+
+        $this->getTargetObject()->validate($pattern);
+        $this->addToAssertionCount(1);
+    }
+
+    public static function getPatternBoundaries(): array
+    {
+        return [
+            '254 characters' => [str_repeat('a', 242) . '@example.org', true],
+            '255 characters' => [str_repeat('a', 243) . '@example.org', false],
+            '3 wildcards' => ['*a*@*.org', true],
+            '4 wildcards' => ['*a*@*.*', false],
+        ];
+    }
+
+    #[DataProvider('getValidationMessages')]
+    public function testValidateMessageContainsPattern(string $pattern, string $message)
+    {
+        $this->currentMatchPattern = $pattern;
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage($message);
+        $this->getTargetObject()->validate($pattern);
+    }
+
+    public static function getValidationMessages(): array
+    {
+        return [
+            ['^info', 'Email pattern "^info" contains unsupported characters'],
+            ['a@b@c', 'Email pattern "a@b@c" contains more than one @'],
+            ['*a*b*c*d', 'Email pattern "*a*b*c*d" contains too many wildcards'],
+            ['*.*', 'Email pattern "*.*" would match every email address'],
+        ];
+    }
+
     private function getMessage(RuleMatch $match): string
     {
-        $reflection = new \ReflectionProperty(RuleMatch::class, 'message');
-        return (string)$reflection->getValue($match);
+        return (string)$this->getProperty($match, 'message');
+    }
+
+    private function getProperty(RuleMatch $match, string $name)
+    {
+        $reflection = new \ReflectionProperty(RuleMatch::class, $name);
+        return $reflection->getValue($match);
+    }
+
+    private function getTargetObjectWithPatterns(array $patterns): Target
+    {
+        $helper = $this->createMock(Data::class);
+        $helper->method('stringToArray')->willReturn($patterns);
+
+        return new Target($this->getCurrentEmailMock(), new EmailMatcher(), $helper);
     }
 
     /**
