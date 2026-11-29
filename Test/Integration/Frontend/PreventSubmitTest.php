@@ -13,6 +13,8 @@ use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\QuoteFactory;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
+use Yireo\SalesBlock2\Helper\Rule as RuleHelper;
+use Yireo\SalesBlock2\Model\Rule\Service as RuleService;
 use Yireo\SalesBlock2\Observer\PreventSubmit;
 use Yireo\SalesBlock2\Test\Integration\RuleProvider;
 
@@ -76,7 +78,10 @@ class PreventSubmitTest extends TestCase
 
     private function createRule(string $pattern): void
     {
-        Bootstrap::getObjectManager()->get(RuleProvider::class)->createRule('email', $pattern, true);
+        $objectManager = Bootstrap::getObjectManager();
+        $objectManager->get(RuleProvider::class)->createRule('email', $pattern, true);
+        $objectManager->removeSharedInstance(RuleService::class);
+        $objectManager->removeSharedInstance(RuleHelper::class);
     }
 
     private function dispatchSubmitBefore(): void
