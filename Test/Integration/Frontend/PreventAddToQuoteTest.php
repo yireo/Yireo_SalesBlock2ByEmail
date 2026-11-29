@@ -6,6 +6,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Customer\Model\Session as CustomerSession;
 use Magento\Quote\Model\Quote;
 use Magento\TestFramework\Helper\Bootstrap;
+use Magento\TestFramework\ObjectManager;
 use PHPUnit\Framework\TestCase;
 use Yireo\SalesBlock2\Exception\RuleMatchedException;
 use Yireo\SalesBlock2\Helper\Rule as RuleHelper;
@@ -59,6 +60,7 @@ class PreventAddToQuoteTest extends TestCase
 
     private function createRule(string $pattern): void
     {
+        /** @var ObjectManager $objectManager */
         $objectManager = Bootstrap::getObjectManager();
         $objectManager->get(RuleProvider::class)->createRule('email', $pattern, true);
         $objectManager->removeSharedInstance(RuleService::class);

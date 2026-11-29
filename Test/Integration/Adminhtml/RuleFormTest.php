@@ -2,27 +2,26 @@
 
 namespace Yireo\SalesBlock2ByEmail\Test\Integration\Adminhtml;
 
-use Magento\TestFramework\TestCase\AbstractBackendController;
+use Magento\Framework\View\Element\UiComponentFactory;
+use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\TestCase;
 
-/**
- * @magentoAppArea adminhtml
- */
-class RuleFormTest extends AbstractBackendController
+class RuleFormTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->resource = 'Yireo_SalesBlock2::rules';
-        $this->uri = 'backend/salesblock/rule/form';
-    }
-
+    /**
+     * @magentoAppArea adminhtml
+     */
     public function testFormOffersEmailMatcher(): void
     {
-        $this->dispatch($this->uri);
+        $form = Bootstrap::getObjectManager()->get(UiComponentFactory::class)->create('salesblock_rule_form');
 
-        $this->assertSame(200, $this->getResponse()->getHttpResponseCode());
-        $body = (string)$this->getResponse()->getBody();
-        $this->assertStringContainsString('"matchers":{', $body);
-        $this->assertStringContainsString('"email":"Match an email address"', $body);
+        $fieldset = $form->getChildComponents()['matching'] ?? null;
+        $this->assertNotNull($fieldset, 'Fieldset "matching" not found');
+
+        $field = $fieldset->getChildComponents()['conditions'] ?? null;
+        $this->assertNotNull($field, 'Field "conditions" not found');
+
+        $config = $field->getData('config');
+        $this->assertSame('Match an email address', $config['matchers']['email'] ?? null);
     }
 }

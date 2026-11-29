@@ -17,6 +17,10 @@
         "yireo/magento2-salesblock2": "^2.3"
     },
     "require-dev": {
+        "ext-json": "*",
+        "magento/module-catalog": "^104.0",
+        "magento/module-checkout": "^100.4",
+        "magento/module-quote": "^101.2",
         "magento/module-sales": "^103.0",
         "phpunit/phpunit": "^10.0",
         "yireo/magento2-integration-test-helper": "~0.0"
