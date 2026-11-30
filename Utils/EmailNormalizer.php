@@ -18,20 +18,32 @@ class EmailNormalizer
             return $this->normalizeDomain($email);
         }
 
-        $localPart = substr($email, 0, $position);
         $domain = $this->normalizeDomain(substr($email, $position + 1));
+        return $this->normalizeLocalPart(substr($email, 0, $position), $domain);
+    }
 
-        $plusPosition = strpos($localPart, '+');
-        if ($plusPosition !== false) {
-            $localPart = substr($localPart, 0, $plusPosition);
+    /**
+     * Normalize a wildcard pattern like an email address, leaving the wildcards in place
+     *
+     * @param string $pattern
+     * @return string
+     */
+    public function normalizeWildcardPattern(string $pattern): string
+    {
+        $pattern = $this->lowercase(trim($pattern, " \f\n\r\t\v\x00"));
+        $position = strrpos($pattern, '@');
+        if ($position === false) {
+            return $pattern;
         }
 
-        if (in_array($domain, self::GMAIL_DOMAINS, true)) {
-            $localPart = str_replace('.', '', $localPart);
-            $domain = self::GMAIL_DOMAINS[0];
+        $labels = explode('.', rtrim(substr($pattern, $position + 1), '.'));
+        foreach ($labels as $index => $label) {
+            if (strpos($label, '*') === false) {
+                $labels[$index] = $this->normalizeDomain($label);
+            }
         }
 
-        return $localPart . '@' . $domain;
+        return $this->normalizeLocalPart(substr($pattern, 0, $position), implode('.', $labels));
     }
 
     /**
@@ -57,6 +69,21 @@ class EmailNormalizer
     {
         $position = strrpos($email, '@');
         return $position === false ? '' : substr($email, $position + 1);
+    }
+
+    private function normalizeLocalPart(string $localPart, string $domain): string
+    {
+        $plusPosition = strpos($localPart, '+');
+        if ($plusPosition !== false) {
+            $localPart = substr($localPart, 0, $plusPosition);
+        }
+
+        if (in_array($domain, self::GMAIL_DOMAINS, true)) {
+            $localPart = str_replace('.', '', $localPart);
+            $domain = self::GMAIL_DOMAINS[0];
+        }
+
+        return $localPart . '@' . $domain;
     }
 
     private function lowercase(string $value): string

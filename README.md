@@ -18,7 +18,7 @@ This specific module allows you to match by email address. Each line (or comma, 
 | Pattern | Matches |
 |---|---|
 | `john@example.org` | exactly this address |
-| `@example.org` or `example.org` | every address at `example.org` and its subdomains (like `mail.example.org`), but not `myexample.org` |
+| `@example.org`, `.example.org` or `example.org` | every address at `example.org` and its subdomains (like `mail.example.org`), but not `myexample.org` |
 | `spam*@*` or `*@example.*` | a wildcard match against the full address (`*` is the only wildcard, at most 3 per pattern) |
 
 Before matching, both the email address and the pattern are normalized: whitespace is trimmed, everything is lowercased, a trailing dot of the domain is removed and international domains are converted to punycode. Sub-addresses (`john+shop@example.org`) are matched as `john@example.org` and dots in Gmail addresses are ignored (`j.o.hn@googlemail.com` is matched as `john@gmail.com`).

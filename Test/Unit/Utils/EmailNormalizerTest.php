@@ -62,6 +62,27 @@ class EmailNormalizerTest extends TestCase
         ];
     }
 
+    #[DataProvider('getWildcardPatterns')]
+    public function testNormalizeWildcardPattern(string $pattern, string $expected)
+    {
+        $this->assertSame($expected, (new Target())->normalizeWildcardPattern($pattern));
+    }
+
+    public static function getWildcardPatterns(): array
+    {
+        return [
+            'case and whitespace' => [' Spam*@Example.ORG ', 'spam*@example.org'],
+            'no @' => ['Spam*', 'spam*'],
+            'wildcard domain' => ['spam*@*', 'spam*@*'],
+            'plus tag' => ['john+*@example.org', 'john@example.org'],
+            'gmail dots' => ['j.ohn*@gmail.com', 'john*@gmail.com'],
+            'googlemail' => ['*@googlemail.com', '*@gmail.com'],
+            'trailing dot' => ['*@example.org.', '*@example.org'],
+            'idn domain' => ['*@bücher.de', '*@xn--bcher-kva.de'],
+            'idn label next to wildcard' => ['*@*.bücher.de', '*@*.xn--bcher-kva.de'],
+        ];
+    }
+
     #[DataProvider('getEmailDomains')]
     public function testGetDomain(string $email, string $expected)
     {

@@ -49,7 +49,7 @@ class EmailMatcher
         }
 
         if ($matchPattern[0] === '@' || strpos($matchPattern, '@') === false) {
-            return $this->matchDomain($email, ltrim($matchPattern, '@'));
+            return $this->matchDomain($email, ltrim($matchPattern, '@.'));
         }
 
         return $email === $this->emailNormalizer->normalizeEmail($matchPattern);
@@ -72,10 +72,7 @@ class EmailMatcher
 
     private function matchWildcard(string $email, string $matchPattern): bool
     {
-        $matchPattern = function_exists('mb_strtolower')
-            ? mb_strtolower($matchPattern, 'UTF-8')
-            : strtolower($matchPattern);
-
+        $matchPattern = $this->emailNormalizer->normalizeWildcardPattern($matchPattern);
         $regex = '/^' . str_replace('\*', '.*', preg_quote($matchPattern, '/')) . '$/';
         return preg_match($regex, $email) === 1;
     }

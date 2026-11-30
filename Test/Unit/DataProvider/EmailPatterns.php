@@ -48,6 +48,7 @@ class EmailPatterns
             'wildcard tld lookalike' => ['info@myexample.net', '*@example.*', false],
             'wildcard with plus tag' => ['john+shop@example.org', 'john+*@example.org', true],
             'wildcard with idn domain' => ['info@bücher.de', '*@bücher.de', true],
+            'wildcard with idn subdomain' => ['info@mail.bücher.de', '*@*.bücher.de', true],
             'wildcard with googlemail' => ['john@googlemail.com', '*@googlemail.com', true],
             'wildcard with gmail dots' => ['j.ohn@gmail.com', 'j.ohn*@gmail.com', true],
             'wildcard with trailing dot' => ['info@example.org', '*@example.org.', true],
