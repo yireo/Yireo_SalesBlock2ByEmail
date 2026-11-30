@@ -14,7 +14,6 @@
         <sequence>
             <module name="Magento_Customer"/>
             <module name="Magento_Store"/>
-            <module name="Magento_Ui"/>
             <module name="Yireo_SalesBlock2"/>
         </sequence>
     </module>
