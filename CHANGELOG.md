@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 08 December 2026
+### Fixed
+- Wildcard patterns are now normalized the same way as emails, so patterns containing a +tag, Gmail dots, googlemail.com, an IDN domain or a trailing dot match again
+- Domain patterns with a leading dot (like `.example.org`) now match that domain
+
 ## [3.0.0] - 25 November 2026
 ### Changed
 - BREAKING: email rules now match explicitly instead of as case-insensitive substrings: a full address matches exactly, `@domain` or `domain` matches that domain and its subdomains, and `*` is a wildcard. Partial addresses or domains (like `example` or `info@example`) no longer match, so review existing rules
