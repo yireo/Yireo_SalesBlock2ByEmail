@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.2] - 17 December 2026
+### Fixed
+- Autocommitting common files [skip ci]
+
 ## [3.0.1] - 08 December 2026
 ### Fixed
 - Wildcard patterns are now normalized the same way as emails, so patterns containing a +tag, Gmail dots, googlemail.com, an IDN domain or a trailing dot match again
